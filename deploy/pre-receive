@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Unpacks the pushed commit and tests it. A failure rejects the push.
+set -euo pipefail
+site=/srv/http/engine
+while read -r _ new ref; do
+  [[ $ref == refs/heads/main ]] || continue
+  if [[ $new =~ ^0+$ ]]; then echo "main cannot be deleted"; exit 1; fi
+  dir=$site/releases/$new
+  [[ $(readlink "$site/current" || true) == "releases/$new" ]] && continue
+  rm -rf "$dir"; mkdir -p "$dir"
+  git archive "$new" | tar -x -C "$dir"
+  echo "Testing ${new:0:7}..."
+  if ! (cd "$dir" && node test.mjs); then
+    rm -rf "$dir"
+    echo "Tests failed: push rejected, live site unchanged."
+    exit 1
+  fi
+  # Only the site itself is served.
+  rm -rf "$dir"/{reference,deploy,test.mjs,package.json,README.md,.gitignore}
+done

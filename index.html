@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>engine — procedural engine sound</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <div class="root" data-induction="na">
+      <div class="stage">
+        <canvas id="dash" class="canvas"></canvas>
+        <header class="title">
+          <div class="path">
+            <a href="https://keir.is/revving">keir.is</a><b>/revving</b
+            ><a class="handle" href="https://x.com/probabletrain" target="_blank" rel="noreferrer"
+              >by @probabletrain</a
+            ><span>— procedural, no samples. every sound is a cylinder firing into a pipe.</span>
+          </div>
+          <button id="carbtn" class="carbtn" title="Change engine (C)">
+            <span id="carname" class="carname"></span>
+          </button>
+          <div id="carspec" class="carspec"></div>
+          <div class="carnav">
+            <button id="carprev" title="Previous engine"><kbd>[</kbd></button
+            ><button id="carnext" title="Next engine"><kbd>]</kbd></button
+            ><button id="carall"><kbd>C</kbd> all <span id="carcount">53</span> engines</button>
+          </div>
+        </header>
+        <div class="switches">
+          <button id="launch" class="sw"><kbd>L</kbd><span id="launchlbl">launch</span></button
+          ><button id="flyby" class="sw"><kbd>F</kbd>flyby</button
+          ><button id="oval" class="sw"><kbd>O</kbd>oval</button
+          ><label class="sw"><input type="checkbox" id="tunnel" /><kbd>T</kbd>tunnel</label
+          ><button id="record" class="sw" title="Record the dash with sound (R)">
+            <kbd>R</kbd><i class="reclamp"></i><span id="reclbl">record</span></button
+          ><button id="tune" class="sw">tune</button
+          ><label class="volume"
+            >vol<input
+              id="volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              aria-label="volume"
+              value="1"
+          /></label>
+        </div>
+        <div class="coachwrap">
+          <div id="coach" class="coach"></div>
+          <div id="status" class="status"></div>
+        </div>
+        <div class="keys" id="keys">
+          <span class="key" data-k="w"><kbd>W</kbd><em>throttle</em></span
+          ><span class="key" data-k="s"><kbd>S</kbd><em>brake</em></span
+          ><span class="key" data-k="q"><kbd>Q</kbd><em>shift down</em></span
+          ><span class="key" data-k="e"><kbd>E</kbd><em>shift up</em></span
+          ><span class="key" data-k=" "><kbd>Space</kbd><em>clutch</em></span>
+        </div>
+        <div class="ign">
+          <button
+            id="engine"
+            class="enginebtn"
+            data-state="start"
+            title="Tap to start, hold to crank (Enter)"
+          >
+            <i class="lamp"></i><kbd>Enter</kbd><span id="enginelbl">start</span>
+          </button>
+        </div>
+        <button id="flyexit" class="flyexit" hidden="">exit flyby</button>
+        <div id="picker" class="picker" hidden="">
+          <div class="sheet">
+            <div class="sheethead">
+              <span>&gt;</span
+              ><input
+                id="carfilter"
+                type="text"
+                placeholder="filter: v8, turbo, bike, ferrari…"
+                autocomplete="off"
+                spellcheck="false"
+              /><span><kbd>Enter</kbd> pick · <kbd>Esc</kbd> close</span>
+            </div>
+            <div id="carlist" class="carlist"></div>
+          </div>
+        </div>
+        <aside class="tune" id="tunepanel">
+          <div class="tunehead">
+            <h2>params</h2>
+            <span>live into the worklet · <kbd>Esc</kbd> close</span>
+          </div>
+          <section>
+            <h3>Driver</h3>
+            <div class="toggles">
+              <label class="chip"
+                ><input type="checkbox" id="autoclutch" checked="" /> Auto clutch</label
+              ><label class="chip"
+                ><input type="checkbox" id="tc" checked="" /> Traction control</label
+              >
+            </div>
+            <p class="note">
+              Arrows drive too. Gamepad: RT throttle, LT brake, bumpers shift, X clutch, A start.
+            </p>
+          </section>
+          <section>
+            <h3>Engine</h3>
+            <label class="field"
+              ><span>Cylinders</span
+              ><input type="number" id="cylinders" min="1" max="16" step="1" /><output
+                class="val"
+              ></output></label
+            ><label class="field"
+              ><span>Layout</span
+              ><select id="layout">
+                <option value="inline">Inline</option>
+                <option value="v">V</option>
+                <option value="flat">Flat / boxer</option></select
+              ><output class="val"></output></label
+            ><label class="field"
+              ><span>Bank angle</span
+              ><input type="range" id="bankAngle" min="15" max="180" step="1" /><output
+                class="val"
+                id="bankAngle-val"
+              ></output></label
+            ><label class="field"
+              ><span>Crank</span
+              ><select id="crank">
+                <option value="even">Even-fire (split pins)</option>
+                <option value="shared">Shared crankpins</option>
+                <option value="cross">Crossplane</option></select
+              ><output class="val"></output></label
+            ><label class="field"
+              ><span>Redline</span
+              ><input type="range" id="redline" min="1500" max="16000" step="100" /><output
+                class="val"
+                id="redline-val"
+              ></output></label
+            ><label class="field"
+              ><span>Limiter</span
+              ><select id="limiter">
+                <option value="bang">Bang off it</option>
+                <option value="hold">Hold at rpm</option></select
+              ><output class="val"></output></label
+            ><label class="field"
+              ><span>Idle rpm</span
+              ><input type="range" id="idleRpm" min="500" max="2000" step="10" /><output
+                class="val"
+                id="idleRpm-val"
+              ></output></label
+            ><label class="field"
+              ><span>Peak torque</span
+              ><input type="range" id="peakTorque" min="20" max="4000" step="5" /><output
+                class="val"
+                id="peakTorque-val"
+              ></output></label
+            ><label class="field"
+              ><span>Flywheel</span
+              ><input type="range" id="inertia" min="0.01" max="30" step="0.005" /><output
+                class="val"
+                id="inertia-val"
+              ></output
+            ></label>
+          </section>
+          <section>
+            <h3>Exhaust &amp; intake</h3>
+            <label class="field"
+              ><span>Headers</span
+              ><input type="range" id="headerLength" min="0.2" max="1.5" step="0.01" /><output
+                class="val"
+                id="headerLength-val"
+              ></output></label
+            ><label class="field"
+              ><span>Collector</span
+              ><input type="range" id="collectorLength" min="0.2" max="2.5" step="0.01" /><output
+                class="val"
+                id="collectorLength-val"
+              ></output></label
+            ><label class="field"
+              ><span>Tailpipe</span
+              ><input type="range" id="tailLength" min="0.2" max="2.5" step="0.01" /><output
+                class="val"
+                id="tailLength-val"
+              ></output></label
+            ><label class="field"
+              ><span>Chamber</span
+              ><input type="range" id="chamber" min="0.15" max="1" step="0.01" /><output
+                class="val"
+                id="chamber-val"
+              ></output></label
+            ><label class="field"
+              ><span>Muffler</span
+              ><input type="range" id="muffler" min="0" max="1" step="0.01" /><output
+                class="val"
+                id="muffler-val"
+              ></output></label
+            ><label class="field"
+              ><span>Exhaust valve</span
+              ><select id="valve">
+                <option value="open">Always open</option>
+                <option value="closed">Always closed</option>
+                <option value="auto">Opens on revs</option></select
+              ><output class="val"></output></label
+            ><label class="field"
+              ><span>Valve opens</span
+              ><input type="range" id="valveRpm" min="1500" max="8000" step="100" /><output
+                class="val"
+                id="valveRpm-val"
+              ></output></label
+            ><label class="field"
+              ><span>Open on start</span
+              ><input type="range" id="valveCold" min="0" max="60" step="1" /><output
+                class="val"
+                id="valveCold-val"
+              ></output></label
+            ><label class="field"
+              ><span>Intake runner</span
+              ><input type="range" id="intakeLength" min="0.1" max="0.8" step="0.01" /><output
+                class="val"
+                id="intakeLength-val"
+              ></output
+            ></label>
+          </section>
+          <section>
+            <h3>Pops &amp; bangs</h3>
+            <label class="field"
+              ><span>Pops</span
+              ><input type="range" id="pops" min="0" max="1" step="0.01" value="0.5" /><output
+                class="val"
+                id="pops-val"
+                >0.50</output
+              ></label
+            ><label class="field"
+              ><span>Pop rate</span
+              ><input type="range" id="popRate" min="0.1" max="4" step="0.05" value="1" /><output
+                class="val"
+                id="popRate-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Sub-cracks</span
+              ><input type="range" id="popSub" min="1" max="8" step="1" value="2" /><output
+                class="val"
+                id="popSub-val"
+                >2.00</output
+              ></label
+            ><label class="field"
+              ><span>Spread ms</span
+              ><input type="range" id="popSpread" min="1" max="100" step="0.5" value="40" /><output
+                class="val"
+                id="popSpread-val"
+                >40.00</output
+              ></label
+            ><label class="field"
+              ><span>Sharpness</span
+              ><input type="range" id="popCrack" min="0" max="3" step="0.01" value="1" /><output
+                class="val"
+                id="popCrack-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop size</span
+              ><input type="range" id="popThump" min="0" max="3" step="0.01" value="1" /><output
+                class="val"
+                id="popThump-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Bangs</span
+              ><input type="range" id="popBang" min="0" max="1" step="0.01" value="0" /><output
+                class="val"
+                id="popBang-val"
+                >0.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop pitch</span
+              ><input type="range" id="popPitch" min="0.4" max="2" step="0.01" value="1" /><output
+                class="val"
+                id="popPitch-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop crack</span
+              ><input type="range" id="popBright" min="0" max="2.5" step="0.01" value="1" /><output
+                class="val"
+                id="popBright-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop whump</span
+              ><input type="range" id="popWhump" min="0" max="3" step="0.01" value="1" /><output
+                class="val"
+                id="popWhump-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop tone</span
+              ><input type="range" id="popTone" min="-1" max="1" step="0.01" value="0" /><output
+                class="val"
+                id="popTone-val"
+                >0.00</output
+              ></label
+            ><label class="field"
+              ><span>Pop echo</span
+              ><input type="range" id="popEcho" min="0" max="1" step="0.01" value="0" /><output
+                class="val"
+                id="popEcho-val"
+                >0.00</output
+              ></label
+            ><label class="field"
+              ><span>Echo distance m</span
+              ><input type="range" id="popEchoDist" min="5" max="80" step="1" value="35" /><output
+                class="val"
+                id="popEchoDist-val"
+                >35.00</output
+              ></label
+            >
+          </section>
+          <section>
+            <h3>Induction</h3>
+            <label class="field"
+              ><span>Type</span
+              ><select id="induction">
+                <option value="na">Naturally aspirated</option>
+                <option value="super">Supercharger</option>
+                <option value="turbo">Turbo</option></select
+              ><output class="val"></output></label
+            ><label class="field fi"
+              ><span>Max boost</span
+              ><input type="range" id="boost" min="0" max="2.5" step="0.05" value="0.8" /><output
+                class="val"
+                id="boost-val"
+                >0.80</output
+              ></label
+            ><label class="field fi"
+              ><span>Whine</span
+              ><input type="range" id="whine" min="0" max="1" step="0.01" value="0.5" /><output
+                class="val"
+                id="whine-val"
+                >0.50</output
+              ></label
+            ><label class="field fi"
+              ><span>Whine pitch</span
+              ><input
+                type="range"
+                id="whinePitch"
+                min="0.4"
+                max="2.5"
+                step="0.01"
+                value="1"
+              /><output class="val" id="whinePitch-val">1.00</output></label
+            ><label class="field turbo"
+              ><span>Turbo lag</span
+              ><input type="range" id="lag" min="0.1" max="2" step="0.05" value="0.6" /><output
+                class="val"
+                id="lag-val"
+                >0.60</output
+              ></label
+            ><label class="field turbo"
+              ><span>Blow-off</span
+              ><select id="bov">
+                <option value="vent">Vent (pssh)</option>
+                <option value="flutter">Flutter (stu-tu-tu)</option>
+                <option value="none">None</option></select
+              ><output class="val"></output></label
+            ><label class="field turbo"
+              ><span>Blow-off level</span
+              ><input type="range" id="flLevel" min="0" max="2" step="0.01" value="0.5" /><output
+                class="val"
+                id="flLevel-val"
+                >0.50</output
+              ></label
+            ><label class="field turbo"
+              ><span>Flutter rate</span
+              ><input type="range" id="flRate" min="4" max="120" step="1" value="14" /><output
+                class="val"
+                id="flRate-val"
+                >14.00</output
+              ></label
+            ><label class="field turbo"
+              ><span>Flutter pitch</span
+              ><input type="range" id="flPitch" min="80" max="1500" step="5" value="650" /><output
+                class="val"
+                id="flPitch-val"
+                >650.00</output
+              ></label
+            ><label class="field turbo"
+              ><span>Pitch end</span
+              ><input type="range" id="flPitchEnd" min="80" max="900" step="5" value="130" /><output
+                class="val"
+                id="flPitchEnd-val"
+                >130.00</output
+              ></label
+            ><label class="field turbo"
+              ><span>Flutter length</span
+              ><input type="range" id="flDur" min="0.3" max="3" step="0.05" value="1.2" /><output
+                class="val"
+                id="flDur-val"
+                >1.20</output
+              ></label
+            ><label class="field turbo"
+              ><span>Flutter hiss</span
+              ><input type="range" id="flHiss" min="0" max="1" step="0.01" value="0.6" /><output
+                class="val"
+                id="flHiss-val"
+                >0.60</output
+              ></label
+            ><label class="field"
+              ><span>MGU-K whine</span
+              ><input type="range" id="mguk" min="0" max="1" step="0.01" value="0" /><output
+                class="val"
+                id="mguk-val"
+                >0.00</output
+              ></label
+            >
+          </section>
+          <section>
+            <h3>Car</h3>
+            <label class="field"
+              ><span>Mass</span
+              ><input type="range" id="mass" min="100" max="40000" step="10" /><output
+                class="val"
+                id="mass-val"
+              ></output></label
+            ><label class="field"
+              ><span>Final drive</span
+              ><input type="range" id="finalDrive" min="2" max="6" step="0.05" /><output
+                class="val"
+                id="finalDrive-val"
+              ></output
+            ></label>
+          </section>
+          <section>
+            <h3>Listening</h3>
+            <label class="field"
+              ><span>Mic</span
+              ><input type="range" id="mic" min="0" max="1" step="0.01" value="0.3" /><output
+                class="val"
+                id="mic-val"
+                >tail</output
+              ></label
+            ><label class="field"
+              ><span>Body</span
+              ><input type="range" id="body" min="0" max="6" step="0.01" value="2.5" /><output
+                class="val"
+                id="body-val"
+                >2.50</output
+              ></label
+            ><label class="field"
+              ><span>Room</span
+              ><input type="range" id="room" min="0" max="1" step="0.01" value="0.4" /><output
+                class="val"
+                id="room-val"
+                >0.40</output
+              ></label
+            ><label class="field"
+              ><span>Cabin</span
+              ><input type="range" id="cabin" min="0" max="1" step="0.01" value="0.5" /><output
+                class="val"
+                id="cabin-val"
+                >0.50</output
+              ></label
+            ><label class="field"
+              ><span>Wind + tyres</span
+              ><input type="range" id="wind" min="0" max="3" step="0.01" value="1" /><output
+                class="val"
+                id="wind-val"
+                >1.00</output
+              ></label
+            ><label class="field"
+              ><span>Clip</span
+              ><input type="range" id="clip" min="0" max="1" step="0.01" value="0.15" /><output
+                class="val"
+                id="clip-val"
+                >0.15</output
+              ></label
+            ><label class="field"
+              ><span>Drive</span
+              ><input type="range" id="master" min="0" max="2" step="0.01" value="1" /><output
+                class="val"
+                id="master-val"
+              ></output
+            ></label>
+          </section>
+        </aside>
+        <div class="overlay" id="overlay">
+          <button id="begin" class="begin">
+            <span class="beginbig"><kbd>click</kbd> or any key to turn it over</span
+            ><span class="beginsub">sound on</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

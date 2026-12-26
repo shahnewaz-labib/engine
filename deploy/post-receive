@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Makes the tested release live, and switches back if it does not load.
+set -euo pipefail
+site=/srv/http/engine
+point() { ln -sfn "$1" "$site/next" && mv -T "$site/next" "$site/current"; }
+while read -r _ new ref; do
+  [[ $ref == refs/heads/main ]] || continue
+  old=$(readlink "$site/current" || true)
+  point "releases/$new"
+  touch "$site/releases/$new"
+  for f in index.html main.js worklet.js; do
+    if ! curl -fsS -H 'Host: engine.kurohane.xyz' "http://127.0.0.1/$f" | cmp -s - "$site/current/$f"; then
+      [[ -n $old ]] && point "$old"
+      echo "DEPLOY FAILED: $f did not load. Live site is back on ${old:-nothing}."
+      exit 1
+    fi
+  done
+  echo "Live: https://engine.kurohane.xyz (${new:0:7})"
+  # Keep the five newest releases.
+  ls -1dt "$site"/releases/* | tail -n +6 | grep -v "/$new$" | xargs -r rm -rf
+done
