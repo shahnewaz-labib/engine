@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0a0b0c" />
+    <title>engine — procedural engine sound</title>
+    <script>
+      // The opposite rule is in index.html. ?mobile stays here on any screen.
+      if (
+        innerWidth >= 1000 &&
+        !matchMedia("(pointer: coarse)").matches &&
+        !new URLSearchParams(location.search).has("mobile")
+      )
+        location.replace("./" + location.search);
+    </script>
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="phone.css" />
+    <script type="module" src="phone.js"></script>
+  </head>
+  <body>
+    <div class="root">
+      <div class="overlay" id="overlay">
+        <div class="brand">
+          <span class="path">keir.is/revving</span>
+          <span class="tag"
+            >procedural engine sound. no samples - every sound is a cylinder firing into a pipe.</span
+          >
+        </div>
+        <button id="begin" class="begin">
+          <span class="beginbig"><kbd>tap</kbd> to turn it over</span>
+          <span class="beginsub">sound on · silent switch off</span>
+        </button>
+        <p class="status" id="audiostatus" role="status"></p>
+        <a class="by" href="https://x.com/probabletrain" target="_blank" rel="noreferrer"
+          >by @probabletrain</a
+        >
+      </div>
+      <header class="header">
+        <div class="headline">
+          <span class="path"><a href="https://keir.is/revving">keir.is</a>/revving</span>
+          <a class="handle" href="https://x.com/probabletrain" target="_blank" rel="noreferrer"
+            >@probabletrain</a
+          >
+          <a href="./?desktop" class="desktop">desktop</a>
+        </div>
+        <div class="pick">
+          <select id="preset" aria-label="car"></select>
+          <input
+            id="volume"
+            class="volume"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            aria-label="volume"
+            value="1"
+          />
+        </div>
+      </header>
+      <div class="stage">
+        <canvas id="dash"></canvas>
+        <button id="start" class="start" hidden><i class="lamp"></i>start engine</button>
+      </div>
+      <div class="controls">
+        <button id="gup" class="paddle" aria-label="shift up">+</button>
+        <button id="brake" class="pedal brake">brake</button>
+        <div class="mid">
+          <span id="gearlbl" class="gear">N</span>
+          <button id="launch" class="launch" disabled>launch</button>
+        </div>
+        <button id="throttle" class="pedal throttle">throttle</button>
+        <button id="gdown" class="paddle" aria-label="shift down">−</button>
+      </div>
+    </div>
+  </body>
+</html>

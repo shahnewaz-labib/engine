@@ -8,7 +8,7 @@ while read -r _ new ref; do
   old=$(readlink "$site/current" || true)
   point "releases/$new"
   touch "$site/releases/$new"
-  for f in index.html main.js worklet.js; do
+  for f in index.html main.js phone.html phone.js worklet.js; do
     if ! curl -fsS -H 'Host: engine.kurohane.xyz' "http://127.0.0.1/$f" | cmp -s - "$site/current/$f"; then
       [[ -n $old ]] && point "$old"
       echo "DEPLOY FAILED: $f did not load. Live site is back on ${old:-nothing}."

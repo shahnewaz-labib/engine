@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>engine — procedural engine sound</title>
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <script>
+      // The opposite rule is in phone.html. ?desktop stays here on any screen.
+      if (
+        !(innerWidth >= 1000 && !matchMedia("(pointer: coarse)").matches) &&
+        !new URLSearchParams(location.search).has("desktop")
+      )
+        location.replace("phone.html" + location.search);
+    </script>
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="main.js"></script>
   </head>
@@ -47,6 +56,7 @@
               aria-label="volume"
               value="1"
           /></label>
+          <a href="phone.html?mobile" class="phone">phone</a>
         </div>
         <div class="coachwrap">
           <div id="coach" class="coach"></div>

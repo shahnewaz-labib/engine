@@ -16,5 +16,5 @@ while read -r _ new ref; do
     exit 1
   fi
   # Only the site itself is served.
-  rm -rf "$dir"/{reference,deploy,test.mjs,package.json,README.md,.gitignore}
+  rm -rf "$dir"/{reference,deploy,docs,test.mjs,package.json,README.md,.gitignore}
 done

@@ -6,6 +6,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { EngineSynth } from "./synth.js";
 import { ALL_CARS, firingOrder, driveline } from "./cars.js";
+import { Driver } from "./phone-driver.js";
 
 const FS = 48000;
 const compare = process.argv.includes("--original");
@@ -143,8 +144,37 @@ Object.assign(globalThis, {
 });
 await import("./worklet.js");
 assert.equal(registered, "engine");
-// main.js mounts straight away, so without a browser it must get as far as needing `document`.
+// The page scripts run straight away, so without a browser they must get as far as needing `document`.
 await assert.rejects(import("./main.js"), /document is not defined/);
+await assert.rejects(import("./phone.js"), /document is not defined/);
+
+// The phone driver must start, launch, shift up and refuse a downshift that would over-rev.
+{
+  const car = ALL_CARS.find((c) => c.launchRpm && c.gears.length > 3);
+  const synth = new EngineSynth(FS, paramsFor(car, "none", false));
+  const driver = new Driver(car, (c) => synth.setControls(c), synth.getState());
+  const out = [new Float32Array(128), new Float32Array(128)];
+  const run = (seconds) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      driver.update(1 / 60);
+      for (let n = 0; n < FS / 60 / 128; n++) synth.process(...out);
+      driver.state = synth.getState();
+    }
+  };
+  driver.start();
+  run(3);
+  assert(driver.state.running, "phone: did not start");
+  driver.toggleLaunch();
+  run(2);
+  assert(driver.launchArmed && driver.ctl.gear === 1, "phone: launch did not arm");
+  driver.throttle = 1;
+  run(4);
+  assert(!driver.launchArmed && driver.state.speed > 8, "phone: launch did not finish");
+  assert(driver.shift(1), "phone: upshift refused");
+  run(8);
+  assert.equal(driver.state.gear, 2);
+  assert(!driver.shift(-1) && driver.denyFlash > 0, "phone: over-rev downshift allowed");
+}
 
 console.log(
   `ok: ${ALL_CARS.length} cars ${compare ? "match the original sample for sample" : "start and run"}`,
